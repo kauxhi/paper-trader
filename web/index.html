@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paper Trader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js" defer></script>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:13px/1.4 Inter,system-ui,sans-serif;background:#07090a;color:#e9ece9;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid #5fe39a;outline-offset:2px;border-radius:6px}
+.mono{font-family:'JetBrains Mono',monospace}
+.up{color:#1fa864}.down{color:#e5483d}.mute{color:#7d857f}
+#home .up{color:#3ddc84}#home .down{color:#ff5a4e}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
+
+/* ===== home ===== */
+#home{min-height:100%;position:relative;overflow:hidden;padding:28px 64px 48px}
+#home:before{content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(60% 45% at 50% 62%,rgba(61,220,132,.16),transparent 70%),
+  repeating-linear-gradient(90deg,transparent 0 118px,rgba(120,255,170,.05) 118px 124px,transparent 124px 240px),
+  linear-gradient(180deg,#07090a 0%,#0a0f0c 60%,#07090a 100%)}
+#home>*{position:relative}
+.htop{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;max-width:1240px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#e9ece9,#5fe39a);display:grid;place-items:center;color:#07090a;font-weight:700}
+.brand b{font-weight:600}
+.date{font-size:10px;letter-spacing:.14em;color:#7d857f;margin:10px 0 2px}
+h1{font-size:34px;font-weight:600;letter-spacing:-.02em}
+.moto{color:#aeb5af;margin-top:6px}.moto small{display:block;font-size:10px;letter-spacing:.14em;color:#7d857f;margin-top:4px}
+.search{margin-top:78px;display:flex;align-items:center;gap:8px;width:300px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:7px 10px}
+.search input{flex:1;background:none;border:0;outline:0}
+.search:focus-within{border-color:#5fe39a}
+kbd{font:11px 'JetBrains Mono',monospace;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:0 5px;color:#aeb5af}
+.sec{max-width:1240px;margin:22px auto 0}
+.lbl{font-size:10px;letter-spacing:.14em;color:#7d857f;margin-bottom:10px}
+.layouts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{display:block;text-align:left;background:rgba(14,18,16,.72);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:14px;backdrop-filter:blur(6px);
+  transition:transform .15s ease-out,border-color .15s ease-out;color:inherit;text-decoration:none;position:relative;overflow:hidden}
+.card:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 0 999px rgba(255,255,255,.025);opacity:0;transition:opacity .15s ease-out}
+.card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.22)}a.card:hover:after{opacity:1}
+.mono,.big,.r,td,.acct b,[data-tw]{font-variant-numeric:tabular-nums}
+.lay{display:flex;gap:12px;align-items:center}
+.thumb{width:46px;height:34px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(135deg,#1a211d,#0c100e)}
+.plus{display:grid;place-items:center;font-size:18px;color:#aeb5af;width:34px}
+.lay b{display:block;font-weight:600}.lay .sub{font-size:11px;color:#7d857f}
+.tools{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:150px;gap:12px}
+.t-heat{grid-column:span 2;grid-row:span 2}.t-2{grid-column:span 2}
+.ico{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;color:#aeb5af;font-size:12px;margin-bottom:auto}
+.card.tool{display:flex;flex-direction:column}
+.tool h3{font-size:13px;font-weight:600;margin-top:8px}.tool p{font-size:11px;color:#7d857f}
+.soon{position:absolute;top:12px;right:12px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:1px 7px;color:#aeb5af}
+.viz{position:absolute;top:12px;right:12px;left:48px;font-size:11px}
+.heat{display:flex;gap:4px;height:150px;margin-bottom:8px}
+.tile{border-radius:4px;padding:6px;font-size:11px;font-weight:600;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;color:#07130c}
+.tile span{font-weight:400;opacity:.85}
+.wl-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:auto}
+.wl-mini div{background:rgba(255,255,255,.04);border-radius:4px;padding:4px 6px;font-size:10px}
+.mv{display:grid;grid-template-columns:1fr auto auto;gap:2px 12px}
+.gauge{position:absolute;top:14px;right:14px}
+.big{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.anim .card{animation:rise .45s ease-out both;animation-delay:calc(var(--i,0)*40ms)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes pg{from{opacity:0;transform:translateY(8px)}}@keyframes pgout{to{opacity:0}}
+.enter{animation:pg .2s ease-out}
+::view-transition-old(root){animation:pgout .2s ease-out both}::view-transition-new(root){animation:pg .2s ease-out both}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media (prefers-reduced-motion:reduce){.card,.anim .card,.card:after,.enter{transition:none;animation:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
+
+/* ===== workspace ===== */
+#ws{height:100%;display:grid;grid-template-rows:36px 38px 1fr 210px;background:#f6f6f4;color:#1b1d1c}
+.tabbar{background:#121413;color:#e9ece9;display:flex;align-items:center;gap:6px;padding:0 8px}
+.tabbar button,.tabbar a{color:#aeb5af;padding:4px 8px;border-radius:6px;text-decoration:none}
+.tabbar button:hover,.tabbar a:hover{background:#222523;color:#fff}
+.pill{display:flex;gap:6px;align-items:center;font-size:12px}
+.pill .up{color:#3ddc84}.pill .down{color:#ff5a4e}
+.tab{background:#262927!important;color:#fff!important;min-width:110px;text-align:left}
+.note{margin-left:auto;font-size:11px;color:#aeb5af}
+.tb{display:flex;align-items:center;gap:4px;padding:0 10px;border-bottom:1px solid #e2e2de;background:#fff}
+.tb .sym{font-weight:600;padding:4px 8px}
+.chip{padding:3px 7px;border-radius:5px;font-size:12px;color:#4b4f4d}
+.chip:hover{background:#eeeeeb}
+.chip[aria-pressed=true]{background:#1b1d1c;color:#fff}
+.dec{color:#7d857f;padding:3px 6px;font-size:13px;letter-spacing:6px}
+.sep{width:1px;height:18px;background:#e2e2de;margin:0 6px}
+.broker{margin-left:auto;border:1px solid #d6d6d2;border-radius:99px;padding:2px 10px;font-size:12px;display:flex;gap:6px;align-items:center}
+.broker i{width:7px;height:7px;border-radius:50%;background:#3ddc84}
+.main{display:grid;grid-template-columns:36px 1fr 270px 36px;min-height:0}
+.rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:8px;background:#fff;border-right:1px solid #e2e2de;color:#7d857f}
+.rail.r{border-right:0;border-left:1px solid #e2e2de}
+.rail span{width:24px;height:24px;display:grid;place-items:center;border-radius:5px;font-size:13px}
+.chart{position:relative;background:#fff;min-width:0}
+#lc{position:absolute;inset:0}
+.legend{position:absolute;left:10px;top:8px;z-index:3;font:11px 'JetBrains Mono',monospace;color:#4b4f4d;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.legend b{color:#1b1d1c;font-weight:500}
+.qo{display:flex;gap:4px;pointer-events:auto}
+.qo button{color:#fff;border-radius:4px;padding:3px 8px;font:11px 'JetBrains Mono',monospace}
+.qo .s{background:#c8352b}.qo .b{background:#23834f}
+.cst{position:absolute;inset:0;display:grid;place-items:center;color:#7d857f;z-index:2;pointer-events:none}
+.wl{background:#fff;border-left:1px solid #e2e2de;display:flex;flex-direction:column;min-height:0}
+.wl h2{font-size:12px;font-weight:600;padding:10px 12px 6px}
+.wl input{margin:0 12px 8px;width:calc(100% - 24px);border:1px solid #e2e2de;border-radius:6px;padding:5px 8px;background:#fafaf8}
+.wlh{display:grid;grid-template-columns:1fr 70px 60px;font-size:10px;letter-spacing:.08em;color:#7d857f;padding:4px 12px}
+.wl ul{list-style:none;padding:0;overflow:auto}
+.wl li button{width:100%;display:grid;grid-template-columns:1fr 70px 60px;align-items:center;padding:6px 12px;text-align:left;font-size:12px}
+.wl li button:hover{background:#f3f3f0}.wl li button[aria-current=true]{background:#eceeeb}
+.r{text-align:right;font-family:'JetBrains Mono',monospace;font-size:11px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-3px;background:linear-gradient(135deg,#1b1d1c,#5fe39a)}
+.bottom{background:#fff;border-top:1px solid #e2e2de;display:flex;flex-direction:column;min-height:0}
+.btabs{display:flex;gap:2px;padding:4px 8px;border-bottom:1px solid #e2e2de}
+.btabs button{padding:4px 10px;border-radius:5px;font-size:12px;color:#4b4f4d}
+.btabs button[aria-selected=true]{background:#1b1d1c;color:#fff}
+.bbody{overflow:auto;padding:6px 12px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:10px;letter-spacing:.08em;color:#7d857f;text-align:left;font-weight:500;padding:4px 6px}
+td{padding:5px 6px;border-top:1px solid #f0f0ed;font-family:'JetBrains Mono',monospace;font-size:11px}
+.acct{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding-top:6px}
+.acct div{font-size:11px;color:#7d857f}.acct b{display:block;font-size:16px;color:#1b1d1c;font-weight:600}
+.acct b.up{color:#1fa864}.acct b.down{color:#e5483d}
+.x{border:1px solid #d6d6d2;border-radius:5px;padding:1px 8px}
+dialog{border:0;border-radius:12px;padding:18px;width:320px;box-shadow:0 20px 60px rgba(0,0,0,.25);color:#1b1d1c}
+dialog::backdrop{background:rgba(0,0,0,.3)}
+dialog h2{font-size:14px;margin-bottom:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:10px}
+.seg button{border:1px solid #d6d6d2;border-radius:6px;padding:6px}
+.seg button[aria-pressed=true][data-v=BUY]{background:#23834f;color:#fff;border-color:#23834f}
+.seg button[aria-pressed=true][data-v=SELL]{background:#c8352b;color:#fff;border-color:#c8352b}
+dialog label{display:block;font-size:11px;color:#7d857f;margin-bottom:8px}
+dialog input,dialog select{display:block;width:100%;margin-top:3px;border:1px solid #d6d6d2;border-radius:6px;padding:6px 8px;background:#fff;color:#1b1d1c}
+.est{display:flex;justify-content:space-between;margin:8px 0}
+.err{min-height:16px;font-size:12px;color:#c8352b}.err.ok{color:#23834f}
+.row{display:flex;gap:8px;margin-top:6px}.row button{flex:1;border-radius:6px;padding:8px}
+.go{background:#1b1d1c;color:#fff}.cancel{border:1px solid #d6d6d2!important}
+.fine{font-size:11px;color:#7d857f;margin-top:8px}
+.lay-sw{display:flex;gap:2px;margin-left:8px}
+.grid{position:absolute;inset:0;display:grid;gap:1px;background:#e2e2de}
+.grid.n1{grid-template-columns:1fr}.grid.n2{grid-template-columns:1fr 1fr}.grid.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.pane{position:relative;background:#fff;min-width:0;min-height:0}
+.pane .lc{position:absolute;inset:0}
+.ph{position:absolute;left:8px;top:6px;z-index:3;display:flex;gap:4px;font-size:11px}
+.ph select{border:1px solid #d6d6d2;border-radius:5px;padding:1px 4px;background:#fff}
+.wm{position:absolute;inset:0;display:grid;place-items:center;font-size:90px;font-weight:700;letter-spacing:.2em;color:rgba(200,53,43,.08);pointer-events:none;z-index:2}
+.rbar{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12px}
+.rbar button,.rbar select{border:1px solid #d6d6d2;border-radius:5px;padding:2px 8px;background:#fff}
+.rbar .on{background:#c8352b;color:#fff;border-color:#c8352b}
+.rail button,.dt button{width:24px;height:24px;display:grid;place-items:center;border-radius:5px;font-size:13px;color:#4b4f4d;background:none;border:0;cursor:pointer}.rail button:hover,.dt button:hover{background:#f0f0ed}.rail button[aria-pressed=true],.dt button[aria-pressed=true]{background:#1b1d1c;color:#fff}.dt{display:inline-flex;gap:2px}
+.dcv{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}.dcv.on{pointer-events:auto;cursor:crosshair}.pane.hov,.pane.hov *{cursor:pointer!important}.pane.drg,.pane.drg *{cursor:grabbing!important}.grid:not(.n1) .pane.act{outline:1px solid #2962ff;outline-offset:-1px;z-index:1}.ddel{position:absolute;z-index:4;display:flex;gap:4px;align-items:center;font:11px 'JetBrains Mono',monospace;background:#fff;color:#1b1d1c;border:1px solid #2962ff;border-radius:4px;padding:2px 6px}.ddel[hidden]{display:none}.ddel button{display:flex;gap:4px;align-items:center;border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer}.ddel [data-c]{width:12px;height:12px;border-radius:2px}.dtx{position:absolute;z-index:4;font:12px 'JetBrains Mono',monospace;border:1px solid #1b1d1c;border-radius:4px;padding:2px 4px;width:160px}
+.rail.r button{width:24px;height:24px;border-radius:5px;color:#4b4f4d}.rail.r button[aria-pressed=true]{background:#1b1d1c;color:#fff}
+.side{position:absolute;right:0;top:0;bottom:0;width:270px;background:#fff;border-left:1px solid #e2e2de;z-index:5;padding:12px;display:flex;flex-direction:column;gap:10px}
+.side.dark{background:#121413;color:#e9ece9}
+.side textarea,.side input{border:1px solid #d6d6d2;border-radius:6px;padding:6px;background:transparent;color:inherit;flex:1;font:12px 'JetBrains Mono',monospace;resize:none}
+.side .soon{position:static;align-self:flex-start;color:#7d857f;border-color:#d6d6d2}
+#news,#page{min-height:100%;background:#07090a;padding:24px 40px}
+#news header,#page header{display:flex;gap:16px;align-items:center;margin-bottom:18px}#news header a,#page header a{color:#aeb5af}
+#page .up{color:#3ddc84}#page .down{color:#ff5a4e}
+#pbody{display:grid;gap:12px;max-width:1100px}#pbody .card h3{font-size:13px;font-weight:600;margin-bottom:8px}
+#pbody td{border-top-color:rgba(255,255,255,.06)}
+#pbody textarea{width:100%;margin-top:10px;min-height:54px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:6px 8px;color:inherit;font:12px Inter,system-ui,sans-serif;resize:vertical}
+#pbody textarea:focus{outline:0;border-color:#5fe39a}
+.jl{list-style:none;padding:0;font:11px/1.6 'JetBrains Mono',monospace}.jl li{display:grid;grid-template-columns:70px 1fr;gap:10px;border-top:1px solid rgba(255,255,255,.05);padding:3px 0}
+.ev{display:grid;grid-template-columns:110px 1fr auto;gap:12px;padding:6px 0;border-top:1px solid rgba(255,255,255,.05)}.ev.past{opacity:.45}
+.bars{display:grid;grid-template-columns:80px 1fr 70px;gap:6px 12px;align-items:center;font-size:11px}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.06);position:relative}.bar i{position:absolute;top:0;bottom:0;border-radius:4px}.bar:before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.2)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.kpi .card b{display:block;font-size:20px;font-weight:600;margin-top:4px}
+#achart{height:320px;position:relative}
+#flexc{width:600px;max-width:100%;height:auto;border-radius:10px;display:block}
+.btn{border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:6px 12px;color:#e9ece9}.btn:hover{border-color:#5fe39a}
+.ncols{display:grid;grid-template-columns:280px 1fr 300px;gap:14px}
+.ncols .card:hover{transform:none}
+.hist{display:flex;align-items:flex-end;gap:4px;height:60px;margin:10px 0}.hist i{flex:1;border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- ===== HOME ===== -->
+<main id="home" aria-label="Home">
+  <div class="htop">
+    <div>
+      <div class="brand"><span class="mark" aria-hidden="true">P</span><b>Paper Trader</b></div>
+      <p class="date mono" id="hdate"></p>
+      <h1 id="greet">Good evening</h1>
+      <p class="moto">Small size, clear stops, patient entries.<small>MOTIVATION</small></p>
+    </div>
+    <label class="search"><span class="sr">Search layouts and tools</span><input id="q" placeholder="Search layouts and tools" autocomplete="off"><kbd>/</kbd></label>
+  </div>
+  <section class="sec" aria-labelledby="ll"><p class="lbl" id="ll">LAYOUTS</p><div class="layouts" id="layouts"></div></section>
+  <section class="sec" aria-labelledby="tl"><p class="lbl" id="tl">TOOLS</p><div class="tools" id="tools"></div></section>
+</main>
+
+<main id="news" hidden aria-label="News">
+  <header><a href="#/">&#8962; Home</a><b>News</b><a href="#/chart">Chart</a></header>
+  <div class="ncols">
+    <section class="card" aria-labelledby="nph"><h3 id="nph">Market pulse</h3><div id="pulse"></div></section>
+    <section class="card" aria-labelledby="nfh"><h3 id="nfh">Feed</h3><span class="soon">Soon</span><p class="mute" style="margin-top:10px">Headlines need a free source without an API key. None is wired yet, so this feed stays empty rather than showing made up stories.</p></section>
+    <section class="card" aria-labelledby="nmh"><h3 id="nmh">Movers</h3><div id="nmov" class="mv mono" style="margin-top:10px"></div></section>
+  </div>
+</main>
+
+<main id="page" hidden aria-labelledby="ptitle">
+  <header><a href="#/">&#8962; Home</a><b id="ptitle"></b></header>
+  <div id="pbody"></div>
+</main>
+
+<!-- ===== WORKSPACE ===== -->
+<div id="ws" hidden>
+  <nav class="tabbar" aria-label="Tabs">
+    <a href="#/" aria-label="Home">&#8962;</a>
+    <span class="pill mono" id="tpill"></span>
+    <button class="tab" id="ttab" type="button"></button>
+    <button type="button" id="tnew" aria-label="New tab, search a symbol">+</button>
+    <span class="note">Paper trading, simulated. No real orders are sent.</span>
+  </nav>
+  <div class="tb" role="toolbar" aria-label="Chart toolbar">
+    <span class="sym" id="tsym"></span><span class="sep"></span>
+    <span id="ivs"></span><span class="sep"></span>
+    <span class="dec dt" role="group" aria-label="Drawing tools"><button type="button" data-tool="line" aria-pressed="false" aria-label="Trend line">&#8599;</button><button type="button" data-tool="hline" aria-pressed="false" aria-label="Horizontal line">&#9472;</button><button type="button" data-tool="rect" aria-pressed="false" aria-label="Rectangle">&#9633;</button><button type="button" data-tool="measure" aria-pressed="false" aria-label="Measure price change">&#8613;</button><button type="button" data-tool="text" aria-pressed="false" aria-label="Text">T</button><button type="button" data-tool="ell" aria-pressed="false" aria-label="Ellipse">&#9711;</button></span>
+    <span class="lay-sw" role="group" aria-label="Layout"><button type="button" class="chip" data-n="1" aria-pressed="true" aria-label="One chart">1</button><button type="button" class="chip" data-n="2" aria-pressed="false" aria-label="Two charts side by side">2</button><button type="button" class="chip" data-n="4" aria-pressed="false" aria-label="Four chart grid">4</button></span><span class="sep"></span><a class="chip" href="#/news">News</a><span class="broker"><i aria-hidden="true"></i>Paper</span>
+  </div>
+  <div class="main">
+    <div class="rail" role="toolbar" aria-label="Drawing tools"><button type="button" data-tool="cursor" aria-pressed="true" aria-label="Cursor">+</button><button type="button" data-tool="line" aria-pressed="false" aria-label="Trend line">&#8599;</button><button type="button" data-tool="hline" aria-pressed="false" aria-label="Horizontal line">&#9472;</button><button type="button" data-tool="chan" aria-pressed="false" aria-label="Parallel channel">&#8776;</button><button type="button" data-tool="rect" aria-pressed="false" aria-label="Rectangle">&#9633;</button><button type="button" data-tool="text" aria-pressed="false" aria-label="Text">T</button><button type="button" data-tool="ell" aria-pressed="false" aria-label="Ellipse">&#9711;</button><button type="button" data-tool="pen" aria-pressed="false" aria-label="Freehand pencil">&#9998;</button><button type="button" data-tool="ray" aria-pressed="false" aria-label="Ray">&#8594;</button><button type="button" data-tool="fib" aria-pressed="false" aria-label="Fib retracement">F</button><button type="button" data-act="mag" aria-pressed="false" aria-label="Magnet mode">&#8745;</button><button type="button" data-act="undo" aria-label="Undo last drawing">&#8634;</button><span style="flex:1" aria-hidden="true"></span><button type="button" data-act="lock" aria-pressed="false" aria-label="Lock all drawings">&#9635;</button><button type="button" data-act="hide" aria-pressed="false" aria-label="Hide all drawings">&#9673;</button><button type="button" data-act="clear" aria-label="Remove all drawings in active chart">&#10005;</button></div>
+    <div class="chart">
+      <div class="grid n1" id="grid"><div class="pane" id="p0"><div id="lc" class="lc"></div><div class="wm" id="wm" hidden>REPLAY</div></div></div>
+      <div class="legend"><div id="ohlc"></div>
+        <div class="qo"><button type="button" class="s" id="qs">Sell -</button><button type="button" class="b" id="qb">Buy -</button></div></div>
+      <div class="cst" id="cst"><span id="cmsg">Loading candles</span></div>
+    </div>
+    <aside class="wl" aria-labelledby="wlh" style="position:relative">
+      <div class="side" id="side-ai" hidden><b>AI chat</b><span class="soon">Needs API key</span><p class="mute">Ask about the chart. This needs a model API key, and none is configured, so chat is off.</p><div style="flex:1"></div><input disabled placeholder="Needs an API key" aria-label="Message (needs an API key)"></div>
+      <div class="side dark" id="side-code" hidden><b>Script editor</b><span class="soon">Soon</span><textarea disabled aria-label="Script (coming soon)">// indicator scripts are coming soon</textarea><button type="button" class="x" disabled style="color:#7d857f">Run</button></div><h2 id="wlh">Watchlist</h2>
+      <label><span class="sr">Add symbol</span><input id="wlq" placeholder="Add symbol, press Enter" autocomplete="off"></label>
+      <div class="wlh"><span>SYMBOL</span><span class="r">LAST</span><span class="r">CHG%</span></div>
+      <ul id="wl"></ul></aside>
+    <div class="rail r"><button type="button" data-side="ai" aria-pressed="false" aria-label="AI chat">&#9993;</button><button type="button" data-side="code" aria-pressed="false" aria-label="Script editor">&#8249;&#8250;</button><a class="chip" href="#/news" aria-label="News">&#9776;</a></div>
+  </div>
+  <section class="bottom">
+    <div class="btabs" role="tablist" aria-label="Account panels">
+      <button role="tab" data-t="acct" aria-selected="true">Account</button>
+      <button role="tab" data-t="pos" aria-selected="false">Positions</button>
+      <button role="tab" data-t="ord" aria-selected="false">Orders</button>
+      <button role="tab" data-t="hist" aria-selected="false">History</button>
+      <span class="rbar" aria-label="Replay"><button type="button" id="rp">Replay</button><span id="rctl" hidden><span class="mute" id="rhint">Click a candle to start from it</span> <button type="button" id="rplay" aria-label="Play">&#9654;</button> <button type="button" id="rstep" aria-label="Step one candle">&#8677;</button> <label><span class="sr">Speed</span><select id="rspd"><option value="1">1x</option><option value="5" selected>5x</option><option value="10">10x</option></select></label></span></span>
+    </div>
+    <div class="bbody" role="tabpanel" id="bbody"></div>
+  </section>
+</div>
+
+<dialog id="dlg" aria-labelledby="dh">
+  <form id="f" novalidate>
+    <h2 id="dh">Order ticket</h2>
+    <div class="seg" id="seg" role="group" aria-label="Side">
+      <button type="button" data-v="BUY" aria-pressed="true">Buy</button><button type="button" data-v="SELL" aria-pressed="false">Sell</button>
+    </div>
+    <label>Symbol<input id="sym" autocomplete="off" spellcheck="false"></label>
+    <label>Type<select id="type"><option>MARKET</option><option>LIMIT</option><option>STOP</option></select></label>
+    <label>Quantity<input id="qty" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+    <label>Price<input id="price" type="number" step="0.01" min="0" placeholder="Market" disabled></label>
+    <div class="est"><span class="mute" id="estlbl">Estimated cost</span><b id="est">-</b></div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="row"><button type="button" class="cancel" id="dclose">Close</button><button class="go" id="go">Place buy order</button></div>
+    <p class="fine">Paper trading, simulated. No real orders are sent.</p>
+  </form>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const usdF=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+const inrF=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
+const usd=n=>n==null||isNaN(n)?'-':usdF.format(n);
+const sgn=n=>(n>=0?'+':'−')+usdF.format(Math.abs(n));
+const pct=n=>n==null||isNaN(n)?'-':(n>=0?'+':'−')+Math.abs(n).toFixed(2)+'%';
+const cls=n=>n>=0?'up':'down';
+const f2=n=>n==null||isNaN(n)?'-':(+n).toFixed(2);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const WATCH=['ANT','NVDA','MU','GC=F','SPY','BTC-USD'];
+let D=null,side='BUY',btab='acct';
+const WL={}; // sym -> {price, prev}
+const dayPct=s=>{const w=WL[s];return w&&w.price&&w.prev?(w.price/w.prev-1)*100:null};
+
+/* ---------- routing ---------- */
+function route(){
+  if(location.hash==='#/candle-test'){candleTest();return}
+  const h=location.hash||'#/',m=h.match(/^#\/chart(?:\?(.*))?/);
+  const n=/^#\/news/.test(h),pk=pageKey();
+  $('home').hidden=!!m||n||!!pk;$('ws').hidden=!m;$('news').hidden=!n;$('page').hidden=!pk;
+  if(pk){renderPage(true);return}
+  if(n){renderNews();return}
+  if(m){const s=(new URLSearchParams(m[1]||'').get('sym')||D?.positions[0]?.symbol||'NVDA').toUpperCase();
+    if(s!==K.sym)loadSym(s);else{initLC();renderWS()}}
+  else renderHome();
+}
+let animT=0;
+function enter(){if(reduce.matches)return;const r=document.documentElement;r.classList.add('anim');clearTimeout(animT);animT=setTimeout(()=>{animT=0;r.classList.remove('anim')},1200)}
+function nav(){enter();route();scrollTo({top:0,behavior:'instant'})}
+addEventListener('hashchange',()=>{
+  if(reduce.matches)return nav();
+  if(document.startViewTransition&&!document.hidden){const t=document.startViewTransition(nav);for(const q of [t.ready,t.finished,t.updateCallbackDone])q?.catch(()=>{});return}
+  nav();const v=[...document.querySelectorAll('body>main,#ws')].find(e=>!e.hidden);if(v){v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter')}});
+/* ---------- number tweens: [data-tw] spans ease from their last value ---------- */
+const FMT={usd,sgn,inr:n=>inrF.format(n)},TW={};
+const N=(k,v,f='usd')=>`<span data-tw="${k}" data-v="${v}" data-f="${f}">${FMT[f](v)}</span>`;
+function tween(root){root.querySelectorAll('[data-tw]').forEach(el=>{const k=el.dataset.tw,v=+el.dataset.v,f=FMT[el.dataset.f],p=TW[k];TW[k]=v;
+  if(p==null||p===v||!isFinite(v)||reduce.matches)return;
+  const t0=performance.now(),step=t=>{const e=Math.min(1,(t-t0)/300);el.textContent=f(p+(v-p)*(1-(1-e)**3));if(e<1&&el.isConnected)requestAnimationFrame(step)};
+  el.textContent=f(p);requestAnimationFrame(step)})}
+
+/* ---------- home ---------- */
+const istParts=()=>Object.fromEntries(new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',hour:'numeric',hour12:false,timeZone:'Asia/Kolkata'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+function heroText(){const p=istParts(),h=+p.hour;
+  $('hdate').textContent=`${p.weekday} ${p.day} ${p.month}`.toUpperCase();
+  $('greet').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening'}
+function gaugeSvg(dp,c,w,id){const ang=Math.max(-90,Math.min(90,(dp??0)*30));
+  return `<svg class="${c}" width="${w}" height="${w*38/64}" viewBox="0 0 64 38" role="img" aria-label="Portfolio day ${pct(dp)}"><defs><linearGradient id="${id}"><stop stop-color="#ff5a4e"/><stop offset="1" stop-color="#3ddc84"/></linearGradient></defs><path d="M6 34a26 26 0 0 1 52 0" fill="none" stroke="#2a302c" stroke-width="6"/><path d="M6 34a26 26 0 0 1 52 0" fill="none" stroke="url(#${id})" stroke-width="6" stroke-dasharray="82" stroke-dashoffset="${82-82*(ang+90)/180}"/><line x1="32" y1="34" x2="${32+20*Math.sin(ang*Math.PI/180)}" y2="${34-20*Math.cos(ang*Math.PI/180)}" stroke="#e9ece9" stroke-width="2"/></svg>`}
+const tool=(c,i,icon,title,sub,body,soon,href)=>`<${href?`a href="${href}"`:'div'} class="card tool ${c}" style="--i:${i}" data-name="${esc(title.toLowerCase())}"><span class="ico" aria-hidden="true">${icon}</span>${body||''}${soon?'<span class="soon">Soon</span>':''}<h3>${esc(title)}</h3><p>${esc(sub)}</p></${href?'a':'div'}>`;
+function renderHome(){
+  heroText();
+  const P=D?.positions||[];
+  $('layouts').innerHTML=`<a class="card lay" href="#/chart" style="--i:0" data-name="new layout"><span class="plus" aria-hidden="true">+</span><span><b>New layout</b><span class="sub">Starts from your first holding</span></span></a>`+
+    P.map((p,i)=>`<a class="card lay" style="--i:${i+1}" href="#/chart?sym=${encodeURIComponent(p.symbol)}" data-name="${esc(p.symbol.toLowerCase())}"><span class="thumb" aria-hidden="true"></span><span><b>${esc(p.symbol)}</b><span class="sub mono">${usd(p.price)} <span class="${cls(dayPct(p.symbol)??0)}">${pct(dayPct(p.symbol))}</span> · Open</span></span></a>`).join('');
+  const tv=P.reduce((s,p)=>s+p.qty*p.price,0)||1;
+  const heat=`<div class="heat">${P.map(p=>{const d=dayPct(p.symbol)??0,a=Math.min(.9,.35+Math.abs(d)/4);
+    return `<div class="tile" style="flex:${p.qty*p.price/tv};background:${d>=0?`rgba(61,220,132,${a})`:`rgba(255,90,78,${a})`}">${esc(p.symbol)}<span>${pct(dayPct(p.symbol))}</span><span>${usd(p.qty*p.price)}</span></div>`}).join('')}</div>
+    <div class="wl-mini mono">${WATCH.map(s=>`<div>${esc(s)} <span class="${cls(dayPct(s)??0)}">${pct(dayPct(s))}</span></div>`).join('')}</div>`;
+  const movers=WATCH.filter(s=>dayPct(s)!=null).sort((a,b)=>Math.abs(dayPct(b))-Math.abs(dayPct(a))).slice(0,4);
+  const scr=`<div class="viz mv mono" style="left:auto;width:62%">${movers.map(s=>`<span>${esc(s)}</span><span>${usd(WL[s].price)}</span><span class="${cls(dayPct(s))}">${pct(dayPct(s))}</span>`).join('')||'<span class="mute">Loading</span>'}</div>`;
+  const O=D?.orders||[],open=O.filter(o=>o.status==='OPEN').length;
+  const ord=`<div class="viz" style="left:auto;text-align:right"><div class="big">${open}</div><span class="mute">open · ${O.length} total</span></div>`;
+  const cal=`<div class="viz mono" style="left:44px;font-size:10px;line-height:1.5"><div>MU earnings · Dec 16-17</div><div>NVDA earnings · late Feb</div><div>GTC · Mar 15-18</div></div>`;
+  const dp=P.length&&P.some(p=>dayPct(p.symbol)!=null)?P.reduce((s,p)=>s+(dayPct(p.symbol)??0)*p.qty*p.price,0)/tv:null;
+  const gauge=gaugeSvg(dp,'gauge',64,'gg');
+  const lg=D?.log?.length||0;
+  const pnl=D?D.equity-(D.start??D.equity):null,pp=D?.start?pnl/D.start*100:null;
+  const flex=D?`<div class="viz" style="left:auto;text-align:right"><div class="big ${cls(pnl)}">${N('hflex',pnl,'sgn')}</div><span class="${cls(pnl)}">${pct(pp)}</span></div>`:'';
+  const acc=D?`<div class="viz mono" style="left:auto;text-align:right;font-size:11px"><div>${N('heq',D.equity)}</div><div class="mute">cash ${N('hcash',D.cash)}</div></div>`:'';
+  const ag=D?`<div class="viz" style="left:auto;text-align:right"><span class="${D.halted?'down':'up'}">${D.halted?'Halted':'Running'}</span></div>`:'';
+  $('tools').innerHTML=[
+    tool('t-heat',1,'&#9638;','Heatmap','Holdings by value, watchlist by day',heat,0,'#/chart'),
+    tool('t-2',2,'&#9776;','Screener','Watchlist movers today',scr,0,'#/chart?sym='+encodeURIComponent(movers[0]||'NVDA')),
+    tool('t-2',3,'&#9636;','Orders',`${open} open, ${O.length} total`,ord,0,'#/chart'),
+    tool('',4,'&#9993;','News Flow','Headlines as they break','',0,'#/news'),
+    tool('',5,'&#9783;','Calendars','Earnings and events',cal,0,'#/calendar'),
+    tool('',6,'&#9680;','Sentiment',`Portfolio day ${pct(dp)}`,gauge,0,'#/sentiment'),
+    tool('',7,'&#9998;','Journal',`${lg} engine log lines`,'',0,'#/journal'),
+    tool('',8,'&#9776;','Notes','Every trade, day by day','',0,'#/notes'),
+    tool('',9,'&#9733;','Trade Flex','Shareable P&L since start',flex,0,'#/flex'),
+    tool('',10,'&#9787;','Team','Friends and shared boards','',1),
+    tool('',11,'&#8249;&#8250;','Scripts','Indicators and strategies','',1,'#/chart'),
+    tool('',12,'&#9881;','Agent',D?.data_status?`Yahoo ${D.data_status.yahoo||'-'}`:'Trader status',ag,0,'#/journal'),
+    tool('',13,'&#9638;','Accounts','Equity and cash',acc,0,'#/accounts'),
+    tool('',14,'&#8377;','INDmoney',RL?(RL.status.ind==='ok'?'Live holdings, read-only':'INDmoney '+RL.status.ind):'Live holdings',RL&&RL.status.ind==='ok'?`<div class="viz" style="left:auto;text-align:right"><div class="big ${cls(RL.totals.in_pnl)}">${inrF.format(RL.totals.in_pnl)}</div><span class="mute">India P&amp;L</span></div>`:'',0,'#/real')].join('');
+  filterHome();tween($('home'));
+}
+function filterHome(){const q=$('q').value.trim().toLowerCase();
+  document.querySelectorAll('#home [data-name]').forEach(e=>e.hidden=!!q&&!e.dataset.name.includes(q))}
+$('q').addEventListener('input',filterHome);
+addEventListener('keydown',e=>{if(e.key==='/'&&!$('home').hidden&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
+
+/* ---------- watchlist data ---------- */
+async function loadWL(){
+  await Promise.all(WATCH.map(async s=>{const w=WL[s]||(WL[s]={});
+    try{const q=await (await fetch('/api/quote/'+encodeURIComponent(s))).json();if(isFinite(+q.price)&&+q.price>0)w.price=+q.price}catch{}
+    if(w.prev==null){const r=await getCandles(s,'1d','5d');if(r?.c.length>1){w.prev=r.c.at(-2).close;w.price??=r.c.at(-1).close}}}));
+  paint();
+}
+function paint(){if(animT)return; // let the entrance finish; the next 2s poll repaints
+  if(!$('page').hidden)renderPage(false);else if(!$('home').hidden)renderHome();else if(!$('news').hidden)renderNews();else renderWS()}
+function renderNews(){
+  const v=WATCH.map(s=>dayPct(s)).filter(x=>x!=null),up=v.filter(x=>x>=0).length,avg=v.length?v.reduce((a,b)=>a+b,0)/v.length:null;
+  $('pulse').innerHTML=`<div class="big ${cls(avg??0)}" style="margin-top:10px">${pct(avg)}</div><span class="mute">average day move, ${v.length} watchlist symbols</span>
+   <div class="hist" aria-hidden="true">${v.map(x=>`<i style="height:${Math.min(100,10+Math.abs(x)*20)}%;background:${x>=0?'#3ddc84':'#ff5a4e'}"></i>`).join('')}</div>
+   <span class="up">${up} up</span> · <span class="down">${v.length-up} down</span>`;
+  $('nmov').innerHTML=WATCH.filter(s=>dayPct(s)!=null).sort((a,b)=>dayPct(b)-dayPct(a)).map(s=>`<span>${esc(s)}</span><span>${usd(WL[s].price)}</span><span class="${cls(dayPct(s))}">${pct(dayPct(s))}</span>`).join('')||'<span class="mute">Loading</span>';
+}
+
+/* ---------- tool pages: one section, body rendered per route ---------- */
+const CAL=[{d:'2026-12-16',t:'MU earnings',n:'Dec 16-17, after close'},{d:'2027-02-25',t:'NVDA earnings',n:'late Feb, date not confirmed'},{d:'2027-03-15',t:'NVIDIA GTC',n:'Mar 15-18'}];
+const dayLbl=d=>new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const byDay=(a,k)=>{const g={};a.forEach(x=>{const d=k(x).slice(0,10);(g[d]||(g[d]=[])).push(x)});return Object.entries(g).sort((a,b)=>b[0]<a[0]?-1:1)};
+const card=(i,h)=>`<section class="card" style="--i:${Math.min(i,10)}">${h}</section>`;
+let RL=null;const RSTAT=s=>`<span class="${s==='ok'?'up':'down'}">${esc(s)}</span>`;
+const usdN=n=>n==null?'-':usd(n),inrN=n=>n==null||isNaN(n)?'-':inrF.format(n);
+let pageH='',AC=null,ACS=null,acN=0;
+const pageKey=()=>{const k=(location.hash.match(/^#\/(\w+)/)||[])[1];return PAGES[k]?k:null};
+function setBody(h){if(h===pageH)return false;pageH=h;$('pbody').innerHTML=h;return true}
+const PAGES={
+  journal:['Journal',()=>{const L=(D?.log||[]).slice().sort().reverse();
+    setBody(L.length?byDay(L,l=>l).map(([d,ls],i)=>card(i,`<h3>${dayLbl(d)}</h3><ul class="jl">${ls.map(l=>`<li><span class="mute">${esc(l.slice(11,19))}</span><span>${esc(l.slice(20))}</span></li>`).join('')}</ul>`)).join(''):card(0,D?'<p class="mute">No engine log lines yet.</p>':'<p class="mute">Loading</p>'))}],
+  notes:['Notes',()=>{const O=D?.orders||[];
+    setBody(O.length?byDay(O,o=>o.filled||o.created||'').map(([d,os],i)=>card(i,`<h3>${dayLbl(d)}</h3><table><thead><tr><th>TIME</th><th>SYMBOL</th><th>SIDE</th><th>QTY</th><th>PRICE</th><th>STATUS</th></tr></thead><tbody>${os.map(o=>`<tr><td>${esc((o.filled||o.created||'').slice(11,16))}</td><td>${esc(o.symbol)}</td><td class="${o.side==='BUY'?'up':'down'}">${esc(o.side)}</td><td>${o.qty}</td><td>${usd(o.fill_price??o.price)}</td><td>${esc(o.status)}</td></tr>`).join('')}</tbody></table><label><span class="sr">Note for ${dayLbl(d)}</span><textarea data-day="${d}" placeholder="Your note for this day, saved in this browser">${esc(localStorage.getItem('pt-note-'+d)||'')}</textarea></label>`)).join(''):card(0,D?'<p class="mute">No orders yet.</p>':'<p class="mute">Loading</p>'))}],
+  calendar:['Calendar',()=>{const today=new Date().toISOString().slice(0,10);
+    setBody(card(0,`<h3>Earnings and events</h3>${CAL.slice().sort((a,b)=>a.d<b.d?-1:1).map(e=>`<div class="ev${e.d<today?' past':''}"><span class="mono">${dayLbl(e.d)}</span><span>${esc(e.t)}</span><span class="mute">${esc(e.n)}</span></div>`).join('')}<p class="mute" style="margin-top:10px">Static list. Dates can move, check the company before trading on them.</p>`))}],
+  sentiment:['Sentiment',()=>{const P=D?.positions||[],tv=P.reduce((s,p)=>s+p.qty*p.price,0)||1;
+    const dp=P.some(p=>dayPct(p.symbol)!=null)?P.reduce((s,p)=>s+(dayPct(p.symbol)??0)*p.qty*p.price,0)/tv:null;
+    const bars=ss=>`<div class="bars mono">${ss.map(s=>{const d=dayPct(s),w=Math.min(50,Math.abs(d??0)*12.5);return `<span>${esc(s)}</span><span class="bar" aria-hidden="true"><i style="${(d??0)>=0?'left':'right'}:50%;width:${w}%;background:${(d??0)>=0?'#3ddc84':'#ff5a4e'}"></i></span><span class="r ${cls(d??0)}">${pct(d)}</span>`}).join('')||'<span class="mute">Loading</span>'}</div>`;
+    setBody(card(0,`<h3>Portfolio day</h3><div style="display:flex;align-items:center;gap:18px">${gaugeSvg(dp,'',160,'gg2')}<div class="big ${cls(dp??0)}">${pct(dp)}</div></div>`)+card(1,`<h3>Holdings</h3>${bars(P.map(p=>p.symbol))}`)+card(2,`<h3>Watchlist</h3>${bars(WATCH)}`))}],
+  flex:['Trade Flex',()=>{const H=D?.history||[];if(!H.length){setBody(card(0,`<p class="mute">${D?'No equity history yet.':'Loading'}</p>`));return}
+    const a=D.start??H[0].equity,b=D.equity,pnl=b-a,pp=a?pnl/a*100:0;
+    if(setBody(card(0,`<canvas id="flexc" width="1200" height="630" role="img" aria-label="P&L since start ${sgn(pnl)} ${pct(pp)}"></canvas><div class="row" style="max-width:600px"><button type="button" class="btn" id="fcopy">Copy as image</button></div><p class="mute" id="fmsg" role="status"></p>`)))drawFlex(a,b,pnl,pp,H[0].t)}],
+  real:['INDmoney (live)',()=>{if(!RL){setBody(card(0,'<p class="mute">Loading</p>'));return}
+    const st=RL.status,bad=[st.ind,st.global].some(x=>x==='expired'||x==='no_token'||/403|401/.test(x));
+    const tbl=(h,rows,f)=>rows.length?`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(f).join('')}</tbody></table>`:'<p class="mute">Nothing to show.</p>';
+    const hr=m=>r=>`<tr><td>${esc(r.symbol)}</td><td>${r.qty}</td><td>${m(r.avg)}</td><td>${m(r.ltp)}</td><td>${m(r.value)}</td><td class="${cls(r.pnl)}">${m(r.pnl)}</td><td class="${cls(r.pnl_pct)}">${pct(r.pnl_pct)}</td></tr>`;
+    const H=['SYMBOL','QTY','AVG','LTP','VALUE','P&amp;L','%'],T=RL.totals;
+    setBody(card(0,`<div class="pill mono">India ${RSTAT(st.ind)} · US ${RSTAT(st.global)} · <span class="mute">updated ${esc((RL.updated||'').slice(11,19))} UTC · read-only</span></div>${bad?'<p class="err" role="alert" style="margin-top:8px">Add a fresh INDSTOCKS_TOKEN to the engine .env</p>':''}`)+
+      `<div class="kpi">${[['India value',inrN(T.in_value)],['India P&amp;L',inrN(T.in_pnl)],['US value',usdN(T.us_value_usd)],['US P&amp;L',usdN(T.us_pnl_usd)]].map(([l,v],i)=>card(i+1,`<span class="mute">${l}</span><b class="mono">${v}</b>`)).join('')}</div>`+
+      card(5,`<h3>India holdings</h3>${tbl(H,RL.in_holdings,hr(inrN))}`)+
+      card(6,`<h3>India positions</h3>${tbl(['SYMBOL','NET QTY','AVG','LTP','UNREALISED','REALISED'],RL.in_positions,r=>`<tr><td>${esc(r.symbol)}</td><td>${r.net_qty}</td><td>${inrN(r.avg)}</td><td>${inrN(r.ltp)}</td><td class="${cls(r.unreal??0)}">${inrN(r.unreal)}</td><td class="${cls(r.realized??0)}">${inrN(r.realized)}</td></tr>`)}`+
+        (RL.funds?`<p class="mute mono">Funds: SOD ${inrN(RL.funds.sod_balance)} · withdrawable ${inrN(RL.funds.withdrawal_balance)}</p>`:''))+
+      card(7,`<h3>US holdings (USD)</h3>${tbl(H,RL.us_holdings,hr(usdN))}`))}],
+  accounts:['Accounts',full=>{if(!D){setBody(card(0,'<p class="mute">Loading</p>'));return}
+    if(full||!$('astats')){pageH='';setBody(`<div class="kpi" id="astats"></div>`+card(5,`<h3>Equity history</h3><div id="achart"></div>`));
+      if(AC){AC.remove();AC=null}acN=0;
+      if(window.LightweightCharts){AC=LightweightCharts.createChart($('achart'),{autoSize:true,layout:{background:{type:'solid',color:'transparent'},textColor:'#7d857f',fontFamily:'JetBrains Mono',fontSize:11},grid:{vertLines:{visible:false},horzLines:{color:'rgba(255,255,255,.05)'}},rightPriceScale:{borderVisible:false},timeScale:{borderVisible:false,timeVisible:true},crosshair:{vertLine:{labelBackgroundColor:'#1b1d1c'},horzLine:{labelBackgroundColor:'#1b1d1c'}}});
+        ACS=AC.addLineSeries({color:'#3ddc84',lineWidth:2,priceLineVisible:false})}}
+    const pv=D.positions.reduce((s,p)=>s+p.qty*p.price,0);
+    $('astats').innerHTML=[['Equity',N('aeq',D.equity),N('aeqi',D.equity*D.fx_inr,'inr')],['Cash',N('acash',D.cash),N('acashi',D.cash*D.fx_inr,'inr')],['Positions value',N('apv',pv),N('apvi',pv*D.fx_inr,'inr')],['FX',`₹${f2(D.fx_inr)}`,'per USD']].map(([l,v,s],i)=>card(i+1,`<span class="mute">${l}</span><b class="mono">${v}</b><span class="mute mono">${s}</span>`)).join('');
+    const H=D.history||[];if(ACS&&H.length!==acN){acN=H.length;const st=Math.ceil(H.length/2000),pts=[];
+      for(let i=0;i<H.length;i+=st){const t=toT(H[i].t);if(isFinite(t)&&(!pts.length||t>pts.at(-1).time))pts.push({time:t,value:H[i].equity})}
+      ACS.setData(pts);AC.timeScale().fitContent()}}],
+};
+function renderPage(full){const k=pageKey(),a=document.activeElement;$('ptitle').textContent=PAGES[k][0];
+  if(full)pageH='';else if(a?.tagName==='TEXTAREA'&&$('page').contains(a))return; // do not repaint under the cursor
+  PAGES[k][1](full);tween($('page'))}
+$('pbody').addEventListener('input',e=>{const d=e.target.dataset.day;if(d)localStorage.setItem('pt-note-'+d,e.target.value)});
+function drawFlex(a,b,pnl,pp,t0){const c=$('flexc'),x=c.getContext('2d'),up=pnl>=0,col=up?'#3ddc84':'#ff5a4e';
+  x.scale(2,2);x.fillStyle='#0e1210';x.fillRect(0,0,600,315);
+  const g=x.createRadialGradient(300,250,10,300,250,320);g.addColorStop(0,up?'rgba(61,220,132,.18)':'rgba(255,90,78,.18)');g.addColorStop(1,'transparent');x.fillStyle=g;x.fillRect(0,0,600,315);
+  x.fillStyle='#e9ece9';x.font='600 16px Inter';x.fillText('Paper Trader',32,44);
+  x.fillStyle='#7d857f';x.font='500 11px Inter';x.fillText('P&L SINCE START',32,96);
+  x.fillStyle=col;x.font='600 56px Inter';x.fillText(sgn(pnl),32,160);x.font='600 22px Inter';x.fillText(pct(pp),32,196);
+  x.fillStyle='#aeb5af';x.font='13px JetBrains Mono';x.fillText(`${usd(a)} → ${usd(b)}`,32,250);
+  x.fillStyle='#7d857f';x.font='11px Inter';x.fillText(`Since ${dayLbl(String(t0).slice(0,10))} · paper trading, simulated`,32,282)}
+$('pbody').addEventListener('click',e=>{if(e.target.id!=='fcopy')return;const m=$('fmsg');
+  $('flexc').toBlob(async b=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);m.textContent='Copied to clipboard.'}
+    catch{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='paper-trader-pnl.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);m.textContent='Clipboard blocked, downloaded the image instead.'}},'image/png')});
+
+/* ---------- workspace ---------- */
+const IVR={'1m':'1d','5m':'5d','15m':'5d','1h':'1mo','1d':'6mo'};
+$('ivs').innerHTML=Object.keys(IVR).map(v=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${v==='5m'}">${v}</button>`).join('');
+$('ivs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;K.iv=b.dataset.v;K.rg=IVR[K.iv];
+  $('ivs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));loadSym(K.sym)});
+const last=s=>WL[s]?.price??D?.positions.find(p=>p.symbol===s)?.price;
+const extra=[];
+function renderWS(){
+  if($('ws').hidden||!K.sym)return;
+  const s=K.sym,p=last(s),d=dayPct(s);
+  $('tpill').innerHTML=`${esc(s)} ${usd(p)} <span class="${cls(d??0)}">${pct(d)}</span>`;
+  $('ttab').textContent=s;$('tsym').textContent=s;
+  $('qs').textContent='Sell '+f2(p);$('qb').textContent='Buy '+f2(p);
+  const syms=[...new Set([...WATCH,...(D?.positions||[]).map(x=>x.symbol),...extra])];
+  const ul=$('wl'),foc=document.activeElement?.closest?.('#wl [data-sym]')?.dataset.sym;
+  ul.innerHTML=syms.map(x=>`<li><button type="button" data-sym="${esc(x)}" aria-current="${x===s}"><span><span class="dot" aria-hidden="true"></span>${esc(x)}</span><span class="r">${f2(last(x))}</span><span class="r ${cls(dayPct(x)??0)}">${pct(dayPct(x))}</span></button></li>`).join('');
+  if(foc)ul.querySelector(`[data-sym="${CSS.escape(foc)}"]`)?.focus(); // keep keyboard focus across repaints
+  renderBottom();
+}
+$('wl').addEventListener('click',e=>{const b=e.target.closest('[data-sym]');if(b)location.hash='#/chart?sym='+encodeURIComponent(b.dataset.sym)});
+$('wlq').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const s=e.target.value.trim().toUpperCase();if(!s)return;
+  if(!extra.includes(s)&&!WATCH.includes(s))extra.push(s);e.target.value='';location.hash='#/chart?sym='+encodeURIComponent(s)});
+$('tnew').onclick=()=>$('wlq').focus();
+$('ttab').onclick=()=>LC&&LC.timeScale().fitContent();
+document.querySelector('.btabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;btab=b.dataset.t;
+  document.querySelectorAll('.btabs button').forEach(x=>x.setAttribute('aria-selected',x===b));renderBottom()});
+const tm=o=>esc((o.created||'').slice(5,16).replace('T',' '));
+function renderBottom(){
+  if(!D)return;const B=$('bbody');
+  if(btab==='acct'){const pnl=D.equity-(D.start??D.equity);
+    B.innerHTML=`<div class="acct"><div>Equity<b>${usd(D.equity)}</b>${inrF.format(D.equity*D.fx_inr)}</div><div>Cash<b>${usd(D.cash)}</b>${inrF.format(D.cash*D.fx_inr)}</div><div>P&amp;L since start<b class="${cls(pnl)}">${sgn(pnl)}</b>${pct(D.start?pnl/D.start*100:0)}</div><div>Start capital<b>${usd(D.start)}</b></div><div>FX<b>₹${D.fx_inr}</b>per USD</div></div>`}
+  else if(btab==='pos')B.innerHTML=D.positions.length?`<table><thead><tr><th>SYMBOL</th><th>QTY</th><th>AVG</th><th>LAST</th><th>VALUE</th><th>P&amp;L</th></tr></thead><tbody>${D.positions.map(x=>`<tr><td>${esc(x.symbol)}</td><td>${(+x.qty).toFixed(4)}</td><td>${usd(x.avg)}</td><td>${usd(x.price)}</td><td>${usd(x.qty*x.price)}</td><td class="${cls(x.pnl)}">${sgn(x.pnl)}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">No open positions.</p>';
+  else if(btab==='ord'){const O=D.orders.filter(o=>o.status==='OPEN');B.innerHTML=O.length?`<table><thead><tr><th>TIME</th><th>ORDER</th><th>TYPE</th><th></th></tr></thead><tbody>${O.map(o=>`<tr><td>${tm(o)}</td><td>${esc(o.side)} ${o.qty} ${esc(o.symbol)}</td><td>${esc(o.type)}${o.price!=null?' @ '+usd(o.price):''}</td><td><button class="x" data-cancel="${esc(o.id)}" aria-label="Cancel ${esc(o.side)} ${o.qty} ${esc(o.symbol)}">Cancel</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute">No open orders. Past orders are under History.</p>'}
+  else B.innerHTML=D.orders.length?`<table><thead><tr><th>TIME</th><th>ORDER</th><th>TYPE</th><th>STATUS</th><th>FILL</th></tr></thead><tbody>${D.orders.map(o=>`<tr><td>${tm(o)}</td><td class="${o.side==='BUY'?'up':'down'}">${esc(o.side)} ${o.qty} ${esc(o.symbol)}</td><td>${esc(o.type)}${o.price!=null?' @ '+usd(o.price):''}</td><td>${esc(o.status)}</td><td>${o.fill_price!=null?usd(o.fill_price):esc(o.reason||'')}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">No orders yet.</p>';
+}
+$('bbody').addEventListener('click',async e=>{const b=e.target.closest('[data-cancel]');if(!b)return;b.disabled=true;
+  try{await fetch('/api/orders/'+encodeURIComponent(b.dataset.cancel)+'/cancel',{method:'POST'})}catch{}refresh()});
+
+/* ---------- candles: custom series renderer (reference terminal style) ---------- */
+// c: {x,o,h,l,c,w} in media px (o/h/l/c are y coordinates); r = pixel ratio. Draws in bitmap px so 1px lines stay crisp.
+function drawCandle(ctx,r,c){
+  const up=c.c<=c.o,lw=Math.max(1,Math.floor(r)),L=Math.round((c.x-c.w/2)*r),W=Math.max(3,Math.round(c.w*r));
+  const T=Math.round(Math.min(c.o,c.c)*r),B=Math.max(T+2*lw,Math.round(Math.max(c.o,c.c)*r)),wx=L+Math.floor((W-lw)/2);
+  ctx.fillStyle=up?'#000':'#949494';ctx.fillRect(wx,Math.round(c.h*r),lw,Math.round(c.l*r)-Math.round(c.h*r));
+  if(up)ctx.fillStyle='#fff';else{const g=ctx.createLinearGradient(0,T,0,B);g.addColorStop(0,'#222');g.addColorStop(1,'#e2e2e2');ctx.fillStyle=g}
+  ctx.fillRect(L,T,W,B-T);
+  ctx.fillStyle=up?'#000':'#111';ctx.fillRect(L,T,W,lw);ctx.fillRect(L,B-lw,W,lw);ctx.fillRect(L,T,lw,B-T);
+  ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(L+W-2*lw,T,lw,B-T); // reference right edge: faint inner column + grey outer column
+  ctx.fillStyle='#8c8c8c';ctx.fillRect(L+W-lw,T,lw,B-T);
+}
+class CandleRenderer{
+  update(d){this.d=d}
+  draw(target,p2c){target.useBitmapCoordinateSpace(s=>{const d=this.d;if(!d||!d.visibleRange)return;
+    for(let i=d.visibleRange.from;i<d.visibleRange.to;i++){const b=d.bars[i],o=b.originalData;if(o.close===undefined)continue;
+      const y=[o.open,o.high,o.low,o.close].map(v=>p2c(v));if(y.some(v=>v==null))continue;
+      drawCandle(s.context,s.horizontalPixelRatio,{x:b.x,o:y[0],h:y[1],l:y[2],c:y[3],w:d.barSpacing*.75})}})}
+}
+class CandleView{
+  constructor(){this.r=new CandleRenderer()}
+  renderer(){return this.r}
+  update(d){this.r.update(d)}
+  priceValueBuilder(d){return [d.low,d.high,d.close]}
+  isWhitespace(d){return d.close===undefined}
+  defaultOptions(){return {...LightweightCharts.customSeriesDefaultOptions}}
+}
+const addCandles=(ch,o)=>ch.addCustomSeries(new CandleView(),{priceLineColor:'#666',priceLineStyle:2,...o});
+function candleTest(){ // harness for .reanimate/candles: video px (1160,170) is the origin
+  if($('ct'))return;const c=document.createElement('canvas');c.id='ct';c.width=211;c.height=197;
+  c.style.cssText='position:fixed;left:0;top:0;width:211px;height:197px;z-index:2147483647;background:#fff';
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,211,197);
+  [{x:60,o:210,h:61,l:210,c:67},{x:97,o:64,h:-10,l:113,c:92},{x:134,o:89,h:43,l:300,c:201},
+   {x:170,o:300,h:190,l:330,c:320},{x:207,o:300,h:171,l:330,c:320}].forEach(k=>drawCandle(x,1,{...k,w:28}));
+  x.fillStyle='#666';for(let i=-1;i<211;i+=4)x.fillRect(i,85,2,1); // last-price line, dashed 2/2
+  document.body.append(c);
+}
+
+/* ---------- candles: lightweight-charts 4.2.0 ---------- */
+const K={sym:null,iv:'5m',rg:'5d'},candleCache={};let LC=null,CS=null,lines=[];
+const IST=19800; // shift UTC epoch so the time axis reads IST
+const toT=t=>Math.floor((typeof t==='number'?(t>1e12?t/1000:t):Date.parse(t)/1000))+IST;
+async function getCandles(sym,iv,rg){
+  try{const r=await fetch(`/api/candles/${encodeURIComponent(sym)}?interval=${iv}&range=${rg}`,{cache:'no-store'});
+    if(!r.ok)return null;const j=await r.json();if(!Array.isArray(j?.candles))return null;
+    const c=j.candles.filter(x=>x&&x.t!=null&&isFinite(x.o)&&isFinite(x.c)).map(x=>({time:toT(x.t),open:+x.o,high:+x.h,low:+x.l,close:+x.c})).sort((a,b)=>a.time-b.time).filter((x,i,a)=>!i||x.time!==a[i-1].time);
+    return {c,source:j.source};
+  }catch{return null}
+}
+function initLC(){
+  if(LC||!window.LightweightCharts)return;
+  LC=LightweightCharts.createChart($('lc'),{autoSize:true,kineticScroll:{mouse:false,touch:false},handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:true},
+    layout:{background:{type:'solid',color:'#ffffff'},textColor:'#4b4f4d',fontFamily:'JetBrains Mono',fontSize:11},
+    grid:{vertLines:{color:'#f0f0ed'},horzLines:{color:'#f0f0ed'}},
+    rightPriceScale:{borderColor:'#e2e2de',scaleMargins:{top:.15,bottom:.08}},
+    timeScale:{borderColor:'#e2e2de',timeVisible:true,secondsVisible:false},
+    crosshair:{mode:0,vertLine:{color:'#9aa09c',labelBackgroundColor:'#1b1d1c'},horzLine:{color:'#9aa09c',labelBackgroundColor:'#1b1d1c'}}});
+  CS=addCandles(LC);
+  LC.subscribeCrosshairMove(p=>ohlc(p.seriesData&&p.seriesData.get(CS)));LC.subscribeClick(rPick);dInit();
+}
+const ck=()=>K.sym+'|'+K.iv+'|'+K.rg;
+function ohlc(c){if(!c){const a=candleCache[ck()];c=a&&a.at(-1)}
+  $('ohlc').innerHTML=c?`${esc(K.sym)} · ${K.iv} &nbsp;O <b>${f2(c.open)}</b> H <b>${f2(c.high)}</b> L <b>${f2(c.low)}</b> C <b class="${c.close>=c.open?'up':'down'}">${f2(c.close)}</b>`:esc(K.sym||'')}
+function cstate(on,msg){$('cst').hidden=!on;if(msg)$('cmsg').textContent=msg}
+function syncLines(){
+  if(!CS)return;lines.forEach(l=>CS.removePriceLine(l));lines=[];
+  const p=D?.positions.find(x=>x.symbol===K.sym);
+  if(p)lines.push(CS.createPriceLine({price:p.avg,color:'#7d857f',lineStyle:2,lineWidth:1,axisLabelVisible:true,title:'AVG'}));
+}
+async function loadCandles(fit){
+  if(!K.sym)return;initLC();
+  if(!LC){cstate(true,'Chart library did not load. Check your connection.');return}
+  const key=ck(),r=await getCandles(K.sym,K.iv,K.rg);
+  if(key!==ck())return; // switched mid-flight
+  if(!r){if(!candleCache[key])cstate(true,'Waiting for the candles feed. Retrying every 15s.');return}
+  if(!r.c.length){cstate(true,`No candles for ${K.sym} in this range.`);return}
+  candleCache[key]=r.c;if(R.on){cstate(false);return}CS.setData(r.c);if(fit)LC.timeScale().fitContent();
+  syncLines();ohlc();cstate(false);
+}
+function loadSym(sym){sym=String(sym||'').trim().toUpperCase();if(!sym)return;if(R.on)$('rp').click();
+  K.sym=sym;initLC();dLoad();const c=candleCache[ck()];
+  if(c&&CS){CS.setData(c);LC.timeScale().fitContent();cstate(false)}
+  else{if(CS)CS.setData([]);cstate(true,`Fetching ${sym} candles.`)}
+  ohlc();syncLines();renderWS();stream();loadCandles(true);
+}
+
+/* ---------- live ticks (Yahoo streamer, base64 protobuf: field 1 symbol, field 2 float32 price) ---------- */
+const IVS={'1m':60,'5m':300,'15m':900,'1h':3600,'1d':86400};
+let WS=null,wsSyms='',wsLast=0;
+function pbTick(b64){const b=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),dv=new DataView(b.buffer);let i=0,id='',px=NaN;
+  const vint=()=>{let r=0,s=0,x;do{x=b[i++];r+=(x&127)*2**s;s+=7}while(x&128&&i<b.length);return r};
+  while(i<b.length){const k=vint(),f=Math.floor(k/8),w=k&7;
+    if(w===0)vint();else if(w===1)i+=8;else if(w===5){if(f===2)px=dv.getFloat32(i,true);i+=4}
+    else if(w===2){const n=vint();if(f===1)id=new TextDecoder().decode(b.subarray(i,i+n));i+=n}else break}
+  return {id,px}}
+function stream(){const syms=[...new Set([...(D?.positions||[]).map(p=>p.symbol),...WATCH,K.sym].filter(Boolean))].sort().join(',');
+  if(!syms||(syms===wsSyms&&WS&&WS.readyState<2))return;
+  try{if(WS){WS.onclose=null;WS.close()}}catch{}wsSyms=syms;WS=new WebSocket('wss://streamer.finance.yahoo.com/?version=2');
+  WS.onopen=()=>WS.send(JSON.stringify({subscribe:syms.split(',')}));
+  WS.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(!m.message)return;const t=pbTick(m.message);
+    if(!t.id||!isFinite(t.px))return;wsLast=Date.now();heroTick(t.id,t.px)};
+  WS.onclose=()=>setTimeout(()=>{wsSyms='';stream()},3000)}
+let paintQ=0;
+function heroTick(sym,p){(WL[sym]||(WL[sym]={})).price=p;if(sym===K.sym)fold(p);
+  const pos=D?.positions.find(x=>x.symbol===sym);
+  if(pos){pos.price=p;pos.pnl=(p-pos.avg)*pos.qty;D.equity=D.cash+D.positions.reduce((s,x)=>s+x.qty*x.price,0)}
+  if(!paintQ)paintQ=requestAnimationFrame(()=>{paintQ=0;paint()})}
+async function liveTick(){ // polling fallback when the stream is quiet for >10s
+  if(Date.now()-wsLast<10000||!CS||document.hidden||$('ws').hidden)return;
+  let q;try{q=await (await fetch('/api/quote/'+encodeURIComponent(K.sym))).json()}catch{return}
+  const p=+q?.price;if(isFinite(p)&&p>0)heroTick(K.sym,p)}
+function fold(p){ // fold a price into the forming candle
+  const a=candleCache[ck()];if(!CS||!a?.length)return;
+  const s=IVS[K.iv],now=Math.floor(Date.now()/1000)+IST,l=a.at(-1);
+  if(K.iv!=='1d'&&now>=l.time+s){const t=l.time+s*Math.floor((now-l.time)/s);a.push({time:t,open:l.close,high:Math.max(l.close,p),low:Math.min(l.close,p),close:p})}
+  else{l.high=Math.max(l.high,p);l.low=Math.min(l.low,p);l.close=p}
+  if(!R.on){CS.update(a.at(-1));ohlc()}
+}
+
+/* ---------- portfolio poll ---------- */
+async function loadReal(){try{const r=await fetch('/api/real',{cache:'no-store'});if(r.ok){RL=await r.json();paint()}}catch{}}
+async function refresh(){
+  try{const r=await fetch('/api/portfolio',{cache:'no-store'});if(!r.ok)throw 0;
+    const first=!D;D=await r.json();
+    if(first){enter();route()}else paint();syncLines();stream();
+  }catch{}
+}
+
+/* ---------- ticket (opens prefilled, never auto-submits) ---------- */
+const typeEl=$('type'),priceEl=$('price'),qtyEl=$('qty'),symEl=$('sym'),dlg=$('dlg');
+function setSide(v){side=v;$('seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));estimate()}
+function openTicket(v){symEl.value=K.sym;typeEl.value='MARKET';typeEl.onchange();qtyEl.value='';$('err').textContent='';setSide(v);dlg.showModal();qtyEl.focus()}
+$('qs').onclick=()=>openTicket('SELL');$('qb').onclick=()=>openTicket('BUY');$('dclose').onclick=()=>dlg.close();
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSide(b.dataset.v)});
+typeEl.onchange=()=>{const m=typeEl.value==='MARKET';priceEl.disabled=m;priceEl.placeholder=m?'Market':'0.00';if(m)priceEl.value='';estimate()};
+[qtyEl,priceEl,symEl].forEach(el=>el.addEventListener('input',()=>{$('err').textContent='';estimate()}));
+function estimate(){
+  const q=+qtyEl.value,px=typeEl.value==='MARKET'?last(symEl.value.trim().toUpperCase()):+priceEl.value;
+  $('estlbl').textContent=side==='BUY'?'Estimated cost':'Estimated proceeds';$('go').textContent=`Place ${side.toLowerCase()} order`;
+  $('est').textContent=q&&px?usd(q*px):'-';
+}
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();const err=$('err');err.className='err';err.textContent='';
+  const b={symbol:symEl.value.trim().toUpperCase(),side,qty:+qtyEl.value,type:typeEl.value};
+  if(!b.symbol){symEl.focus();err.textContent='Enter a symbol.';return}
+  if(!(b.qty>0)){qtyEl.focus();err.textContent='Quantity must be above 0.';return}
+  if(b.type!=='MARKET'){b.price=+priceEl.value;if(!(b.price>0)){priceEl.focus();err.textContent=`${b.type} orders need a price above 0.`;return}}
+  const go=$('go');go.disabled=true;go.textContent='Placing';
+  try{const r=await (await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();
+    if(r.error)err.textContent=r.error;
+    else{err.className=r.status==='REJECTED'?'err':'err ok';err.textContent=`Order ${r.status||'sent'}${r.reason?': '+r.reason:''}`}
+  }catch{err.textContent='Could not reach the engine. Order not placed.'}
+  go.disabled=false;estimate();refresh();
+});
+
+/* ---------- side stubs ---------- */
+document.querySelector('.rail.r').addEventListener('click',e=>{const b=e.target.closest('[data-side]');if(!b)return;
+  const on=b.getAttribute('aria-pressed')!=='true';document.querySelectorAll('.rail.r [data-side]').forEach(x=>{x.setAttribute('aria-pressed',x===b&&on);$('side-'+x.dataset.side).hidden=!(x===b&&on)})});
+
+/* ---------- multi-chart layouts: extra panes have own symbol + interval, refreshed every 15s ---------- */
+// shortcut: extra panes poll candles, they do not fold live ticks; upgrade by routing heroTick to them
+const PANES=[];
+function paneOpts(sel,list){return list.map(v=>`<option${v===sel?' selected':''}>${esc(v)}</option>`).join('')}
+async function paneLoad(P){const r=await getCandles(P.sym,P.iv,IVR[P.iv]);if(!PANES.includes(P))return;if(r?.c.length){P.c=r.c;P.cs.setData(r.c);if(P.fit){P.ch.timeScale().fitContent();P.fit=false}}}
+function setLayout(n){
+  PANES.splice(0).forEach(P=>{if(DR.act===P.dc)dAct(M);P.ch.remove();P.el.remove()});
+  $('grid').className='grid n'+n;
+  const syms=[...new Set([...(D?.positions||[]).map(p=>p.symbol),...WATCH])].filter(s=>s!==K.sym);
+  for(let i=1;i<n;i++){const el=document.createElement('div');el.className='pane';
+    const P={el,sym:syms[i-1]||'SPY',iv:'5m',fit:true};
+    el.innerHTML=`<div class="ph"><label><span class="sr">Pane ${i+1} symbol</span><select data-k="sym">${paneOpts(P.sym,[...WATCH,...extra])}</select></label><label><span class="sr">Pane ${i+1} interval</span><select data-k="iv">${paneOpts(P.iv,Object.keys(IVR))}</select></label></div><div class="lc"></div>`;
+    $('grid').append(el);
+    P.ch=LightweightCharts.createChart(el.querySelector('.lc'),{autoSize:true,kineticScroll:{mouse:false,touch:false},layout:{background:{type:'solid',color:'#fff'},textColor:'#4b4f4d',fontFamily:'JetBrains Mono',fontSize:10},grid:{vertLines:{color:'#f0f0ed'},horzLines:{color:'#f0f0ed'}},rightPriceScale:{borderColor:'#e2e2de',scaleMargins:{top:.15,bottom:.08}},timeScale:{borderColor:'#e2e2de',timeVisible:true}});
+    P.cs=addCandles(P.ch);
+    P.dc=dMake(P.ch,P.cs,el,()=>P.sym,()=>P.c);dLoad(P.dc);
+    el.addEventListener('change',e=>{const k=e.target.dataset.k;P[k]=e.target.value;P.fit=true;if(k==='sym'){P.c=null;dLoad(P.dc)}paneLoad(P)});
+    PANES.push(P);paneLoad(P)}
+}
+document.querySelector('.lay-sw').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||!LC)return;
+  document.querySelectorAll('.lay-sw button').forEach(x=>x.setAttribute('aria-pressed',x===b));setLayout(+b.dataset.n)});
+
+/* ---------- replay: reveal cached candles one by one from a chosen start ---------- */
+const R={on:false,i:0,t:0};
+function rStop(){clearInterval(R.t);R.t=0;$('rplay').innerHTML='&#9654;';$('rplay').setAttribute('aria-label','Play')}
+function rShow(){const a=candleCache[ck()];if(!a)return;CS.setData(a.slice(0,R.i+1));ohlc(a[R.i])}
+function rStep(){const a=candleCache[ck()];if(!a||R.i>=a.length-1){rStop();return}R.i++;rShow()}
+$('rp').onclick=()=>{R.on=!R.on;$('rp').classList.toggle('on',R.on);$('rctl').hidden=!R.on;$('wm').hidden=!R.on;rStop();
+  const a=candleCache[ck()];if(R.on&&a){R.i=Math.max(0,Math.floor(a.length/2));rShow()}else if(a)CS.setData(a)};
+$('rstep').onclick=()=>R.on&&rStep();
+$('rplay').onclick=()=>{if(!R.on)return;if(R.t){rStop();return}
+  R.t=setInterval(rStep,1000/+$('rspd').value);$('rplay').innerHTML='&#10074;&#10074;';$('rplay').setAttribute('aria-label','Pause')};
+$('rspd').onchange=()=>{if(R.t){rStop();$('rplay').click()}};
+function rPick(p){if(!R.on||p.time==null)return;const a=candleCache[ck()];const i=a?.findIndex(c=>c.time===p.time);if(i>=0){rStop();R.i=i;rShow()}}
+
+/* ---------- boot ---------- */
+addEventListener('DOMContentLoaded',()=>{enter();route();refresh();loadWL();
+  setInterval(refresh,2000);loadReal();setInterval(()=>{if(!document.hidden&&(pageKey()==='real'||!$('home').hidden))loadReal()},5000);setInterval(()=>{if(!$('ws').hidden)loadCandles()},15000);setInterval(liveTick,2000);setInterval(loadWL,30000)});
+
+/* ---------- drawings: per-pane overlay canvas, data-anchored {l:logical,t:time,p:price}, stored per symbol ---------- */
+const DR={tool:'cursor',sticky:false,mag:false,lock:false,hide:false,act:null},ACC='#2962ff',INK='#1b1d1c',FILL='rgba(27,29,28,.08)',FIB=[0,.236,.382,.5,.618,.786,1];
+const DUI=`<canvas class="dcv"></canvas><input class="dtx" hidden aria-label="Drawing text"><div class="ddel" hidden role="group" aria-label="Selected drawing">${['#1b1d1c','#2962ff','#f23645','#089981'].map((c,i)=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Colour ${['black','blue','red','green'][i]}"></button>`).join('')}<button type="button" data-x aria-label="Delete selected drawing"><svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6 1h4l1 1h3v2H2V2h3zM3 5h10l-1 10H4z"/></svg>Delete</button></div>`;
+let M=null; // main pane ctx; extra panes keep theirs on P.dc
+const dAll=()=>[M,...PANES.map(P=>P.dc)].filter(Boolean);
+const dDirty=()=>dAll().forEach(C=>C.sig='');
+function dLoad(C=M){if(!C)return;try{C.list=JSON.parse(localStorage.getItem('pt-draw-'+C.sym())||'[]')}catch{C.list=[]}C.cur=null;C.sel=null;C.hist=[];C.drag=null;C.sig=''}
+// same symbol in two panes shares drawings: a save reloads the others
+function dSave(C){const s=C.sym();C.sig='';if(!s)return;localStorage.setItem('pt-draw-'+s,JSON.stringify(C.list));dAll().forEach(o=>{if(o!==C&&o.sym()===s)dLoad(o)})}
+function dAct(C){if(DR.act===C)return;if(DR.act){DR.act.sel=null;DR.act.sig=''}DR.act=C;dAll().forEach(o=>o.el.classList.toggle('act',o===C))}
+function dTool(t,sticky){DR.tool=t;DR.sticky=!!sticky&&t!=='cursor';
+  dAll().forEach(C=>{if(t!=='cursor')C.sel=null;C.cur=null;C.tx.hidden=true;C.cv.classList.toggle('on',t!=='cursor');C.sig=''});
+  document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t))}
+function dDone(C,d){if(d){C.list.push(d);C.hist.push({type:'add',drawing:d})}C.cur=null;dSave(C);if(!DR.sticky)dTool('cursor')}
+function dUndo(C=DR.act){if(!C)return;const a=C.hist.pop();C.sel=null;
+  if(!a)C.list.pop(); // drawings loaded from storage have no history
+  else if(a.type==='add'){const i=C.list.indexOf(a.drawing);if(i>=0)C.list.splice(i,1)}
+  else if(a.type==='del')C.list.splice(Math.min(a.index,C.list.length),0,a.drawing);
+  else if(a.type==='move')a.drawing.pts=a.pts;
+  else if(a.type==='clear')C.list=a.list;
+  dSave(C)}
+function dDel(C){const i=C.sel;if(DR.lock||i==null||!C.list[i])return;const[d]=C.list.splice(i,1);C.hist.push({type:'del',drawing:d,index:i});C.sel=null;dSave(C)}
+function dClear(C){if(!C||DR.lock||!C.list.length)return;C.hist.push({type:'clear',list:C.list});C.list=[];C.sel=null;dSave(C)}
+function dSeg(px,py,[x1,y1],[x2,y2]){const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/L)):0;return Math.hypot(px-x1-t*dx,py-y1-t*dy)}
+function dChan(P){const[[x1,y1],[x2,y2]]=P,dy=P[2][1]-(y1+(y2-y1)*((P[2][0]-x1)/((x2-x1)||1)));return [[x1,y1+dy],[x2,y2+dy]]}
+function dRay([x1,y1],[x2,y2]){const dx=x2-x1,dy=y2-y1,k=1e4/(Math.hypot(dx,dy)||1);return [x1+dx*k,y1+dy*k]}
+// fib levels as [y,level,price]: 1 at the first point, 0 at the second
+function dFib(C,d){const a=d.pts[0].p,b=(d.pts[1]||d.pts[0]).p;return FIB.map(v=>{const p=b+(a-b)*v;return [C.cs.priceToCoordinate(p),v,p]})}
+// index of topmost drawing within 6px of (x,y), else null
+function dHit(C,x,y){if(DR.hide)return null;const T=6,g=C.cv.getContext('2d');
+  for(let i=C.list.length-1;i>=0;i--){const d=C.list[i],P=d.pts.map(q=>dXY(C,q));if(P.some(([a,b])=>a==null||b==null))continue;const[[x1,y1],[x2,y2]=P[0]]=P;let h=false;
+    if(d.k==='line')h=dSeg(x,y,P[0],P[1])<=T;
+    else if(d.k==='ray')h=dSeg(x,y,P[0],dRay(P[0],P[1]))<=T;
+    else if(d.k==='hline')h=Math.abs(y-y1)<=T;
+    else if(d.k==='fib')h=x>=Math.min(x1,x2)-T&&dFib(C,d).some(([v])=>v!=null&&Math.abs(y-v)<=T);
+    else if(d.k==='chan'){const Q=P[2]?dChan(P):null;h=dSeg(x,y,P[0],P[1])<=T||(Q&&(dSeg(x,y,...Q)<=T||(x>=Math.min(x1,x2)&&x<=Math.max(x1,x2)&&(y-(y1+(y2-y1)*((x-x1)/((x2-x1)||1))))*(y-(Q[0][1]+(Q[1][1]-Q[0][1])*((x-x1)/((x2-x1)||1))))<=0)))}
+    else if(d.k==='rect'||d.k==='measure')h=x>=Math.min(x1,x2)-T&&x<=Math.max(x1,x2)+T&&y>=Math.min(y1,y2)-T&&y<=Math.max(y1,y2)+T;
+    else if(d.k==='ell'){const rx=Math.abs(x2-x1)/2,ry=Math.abs(y2-y1)/2;h=rx>0&&ry>0&&Math.hypot((x-(x1+x2)/2)/rx,(y-(y1+y2)/2)/ry)<=1+T/Math.min(rx,ry)}
+    else if(d.k==='pen')h=P.some((q,j)=>j&&dSeg(x,y,P[j-1],q)<=T)||(P.length===1&&Math.hypot(x-x1,y-y1)<=T);
+    else if(d.k==='text'){g.font="12px 'JetBrains Mono',monospace";const w=g.measureText(d.txt).width;h=x>=x1-T&&x<=x1+w+T&&y>=y1-12-T&&y<=y1+3+T}
+    if(h)return i}
+  return null}
+// mag: snap price to the nearest O/H/L/C of the candle under x when within 12px (magnet mode)
+function dPt(C,x,y,mag){const ts=C.ch.timeScale(),l=ts.coordinateToLogical(x),t=ts.coordinateToTime(x),q={l,t:t??null,p:C.cs.coordinateToPrice(y)};
+  if(mag&&DR.mag&&l!=null){const B=C.bars()||[],b=(t!=null&&B.find(c=>c.time===t))||B[Math.round(l)];let bd=12;
+    if(b)for(const v of [b.open,b.high,b.low,b.close]){const dd=Math.abs(C.cs.priceToCoordinate(v)-y);if(dd<=bd){bd=dd;q.p=v}}}
+  return q}
+function dXY(C,q){const ts=C.ch.timeScale();let x=q.t!=null?ts.timeToCoordinate(q.t):null;if(x==null)x=ts.logicalToCoordinate(q.l);return [x,C.cs.priceToCoordinate(q.p)]}
+function dPos(C,e){const r=C.cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+function dDraw(C){const c=C.cv,dpr=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.lineWidth=1.5;g.strokeStyle=INK;g.fillStyle=FILL;g.font="12px 'JetBrains Mono',monospace";
+  const SD=DR.hide?null:C.list[C.sel];C.del.hidden=!SD;
+  for(const d of [...(DR.hide?[]:C.list),C.cur].filter(Boolean)){const P=d.pts.map(q=>dXY(C,q));if(P.some(([x,y])=>x==null||y==null))continue;const on=d===SD,col=d.c||(on?ACC:INK);g.lineWidth=on?2.5:1.5;g.strokeStyle=col;const[[x1,y1],[x2,y2]=P[0]]=P;g.beginPath();
+    if(d.k==='line'){g.moveTo(x1,y1);g.lineTo(x2,y2)}
+    else if(d.k==='ray'){g.moveTo(x1,y1);g.lineTo(...dRay(P[0],P[1]))}
+    else if(d.k==='hline'){g.moveTo(0,y1);g.lineTo(w,y1)}
+    else if(d.k==='fib'){const xl=Math.min(x1,x2),L=dFib(C,d);L.forEach(([y])=>{g.moveTo(xl,y);g.lineTo(w,y)});g.stroke();g.fillStyle=col;let ly=-1e9;[...L].sort((a,b)=>a[0]-b[0]).forEach(([y,v,p])=>{const t=`${v} (${f2(p)})`,tw=g.measureText(t).width,lx=xl-tw-8>=2?xl-tw-8:xl+4,yy=Math.max(y,ly+14);ly=yy;g.fillStyle='rgba(255,255,255,.92)';g.fillRect(lx-2,yy-7,tw+4,14);g.fillStyle=col;g.textBaseline='middle';g.fillText(t,lx,yy);g.textBaseline='alphabetic'});g.fillStyle=FILL;continue}
+    else if(d.k==='chan'){g.moveTo(x1,y1);g.lineTo(x2,y2);if(P[2]){const dy=P[2][1]-(y1+(y2-y1)*((P[2][0]-x1)/((x2-x1)||1)));g.moveTo(x1,y1+dy);g.lineTo(x2,y2+dy);g.stroke();g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.lineTo(x2,y2+dy);g.lineTo(x1,y1+dy);g.closePath();g.fill();continue}}
+    else if(d.k==='rect'||d.k==='measure'){g.rect(x1,y1,x2-x1,y2-y1);g.fill();if(d.k==='measure'){const a=d.pts[0].p,b=(d.pts[1]||d.pts[0]).p,df=b-a;g.stroke();g.fillStyle=col;g.fillText(`${df>=0?'+':''}${f2(df)} (${a?(df/a*100).toFixed(2):'0.00'}%)`,x2+6,y2-6);g.fillStyle=FILL;continue}}
+    else if(d.k==='ell'){g.ellipse((x1+x2)/2,(y1+y2)/2,Math.abs(x2-x1)/2,Math.abs(y2-y1)/2,0,0,7);g.fill()}
+    else if(d.k==='pen'){P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y))}
+    else if(d.k==='text'){g.fillStyle=col;g.fillText(d.txt,x1,y1);if(on)g.strokeRect(x1-3,y1-14,g.measureText(d.txt).width+6,18);g.fillStyle=FILL;continue}
+    g.stroke()}
+  if(SD){const P=SD.pts.map(q=>dXY(C,q));if(P.some(([x,y])=>x==null||y==null)){C.del.hidden=true;return}
+    const H=SD.k==='pen'?[P[0],P.at(-1)]:SD.k==='hline'?[[w/2,P[0][1]]]:P;g.fillStyle='#fff';g.strokeStyle=ACC;g.lineWidth=1.5;H.forEach(([x,y])=>{g.fillRect(x-4,y-4,8,8);g.strokeRect(x-4,y-4,8,8)});
+    const b=C.del,xs=H.map(q=>q[0]),ys=H.map(q=>q[1]);b.style.left=Math.min(w-140,Math.max(4,Math.max(...xs)+10))+'px';b.style.top=Math.min(h-24,Math.max(4,Math.min(...ys)-28))+'px'}}
+// one loop for every pane; redraw only when its view moves: covers pan, zoom, price autoscale, resize
+function dLoop(){for(const C of dAll()){const r=C.ch.timeScale().getVisibleLogicalRange(),c=C.cv;
+  const s=[r?.from,r?.to,C.cs.priceToCoordinate(1),C.cs.priceToCoordinate(1000),c.clientWidth,c.clientHeight,C.list.length,C.sel,DR.hide].join();if(s!==C.sig){C.sig=s;dDraw(C)}}
+  requestAnimationFrame(dLoop)}
+// wire one pane; every listener sits on the pane's own elements, so removing the pane frees them
+function dMake(ch,cs,el,sym,bars){el.insertAdjacentHTML('beforeend',DUI);
+  const C={ch,cs,el,sym,bars,cv:el.querySelector('.dcv'),del:el.querySelector('.ddel'),tx:el.querySelector('.dtx'),list:[],hist:[],sel:null,cur:null,drag:null,sig:''},c=C.cv,tx=C.tx;
+  c.classList.toggle('on',DR.tool!=='cursor');
+  const handle=(x,y)=>{const d=C.list[C.sel];if(!d||DR.hide)return -1;const P=d.pts.map(q=>dXY(C,q));if(d.k==='hline')return Math.abs(y-P[0][1])<=6&&Math.abs(x-c.clientWidth/2)<=6?0:-1;
+    const I=d.k==='pen'?[0,P.length-1]:P.map((_,i)=>i);return I.find(i=>Math.abs(P[i][0]-x)<=6&&Math.abs(P[i][1]-y)<=6)??-1};
+  el.addEventListener('pointerdown',()=>dAct(C),true);
+  // cursor-mode select/move: capture on the pane so a miss falls through to pan/zoom/click
+  el.addEventListener('pointerdown',e=>{if(DR.tool!=='cursor'||e.button||DR.lock||e.target.closest('.ddel,.dtx,.ph'))return;const[x,y]=dPos(C,e);
+    const hi=handle(x,y),i=hi>=0?C.sel:dHit(C,x,y);if(i==null){if(C.sel!=null){C.sel=null;C.sig=''}return}
+    e.stopPropagation();e.preventDefault();C.sel=i;C.sig='';const d=C.list[i];
+    C.drag={d,hi:d.k==='pen'?-1:hi,x,y,o:d.pts.map(q=>({...q})),O:d.pts.map(q=>dXY(C,q)),moved:false};el.setPointerCapture(e.pointerId)},true);
+  el.addEventListener('pointermove',e=>{const[x,y]=dPos(C,e),D=C.drag;
+    if(!D){if(DR.tool==='cursor')el.classList.toggle('hov',!DR.lock&&(handle(x,y)>=0||dHit(C,x,y)!=null));return}
+    e.stopPropagation();const dx=x-D.x,dy=y-D.y;if(!D.moved&&Math.hypot(dx,dy)<3)return;D.moved=true;el.classList.add('drg');
+    D.d.pts=D.hi>=0?D.o.map((q,j)=>j===D.hi?dPt(C,x,y,true):q):D.O.map(([a,b])=>dPt(C,a+dx,b+dy));C.sig='';dDraw(C)},true);
+  const end=()=>{const D=C.drag;if(!D)return;C.drag=null;el.classList.remove('drg');if(D.moved){C.hist.push({type:'move',drawing:D.d,pts:D.o});dSave(C)}C.sig=''};
+  el.addEventListener('pointerup',end,true);el.addEventListener('pointercancel',end,true);
+  C.del.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button'),d=C.list[C.sel];if(!b||!d)return;
+    if(b.dataset.c){if(!DR.lock){d.c=b.dataset.c;dSave(C)}}else dDel(C)});
+  c.addEventListener('pointerdown',e=>{if(DR.tool==='cursor'||e.button)return;e.preventDefault();const[x,y]=dPos(C,e),q=dPt(C,x,y,true),k=DR.tool;
+    if(C.cur?.k==='chan'&&C.cur.stage===2){C.cur.pts[2]=q;const d=C.cur;delete d.stage;dDone(C,d);return}
+    if(k==='hline'){dDone(C,{k,pts:[q]});return}
+    if(k==='text'){C.cur=null;tx.hidden=false;tx.value='';tx.style.left=x+'px';tx.style.top=(y-12)+'px';tx._q=q;setTimeout(()=>tx.focus());return}
+    c.setPointerCapture(e.pointerId);C.cur={k,pts:k==='pen'?[q]:[q,q],stage:1};C.sig=''});
+  c.addEventListener('pointermove',e=>{const d=C.cur;if(!d)return;const q=dPt(C,...dPos(C,e),true);
+    if((d.k==='line'||d.k==='ray')&&e.shiftKey)q.p=d.pts[0].p; // shift: horizontal
+    if(d.k==='pen'){if(d.stage)d.pts.push(q)}else if(d.stage===2)d.pts[2]=q;else d.pts[1]=q;dDraw(C)});
+  c.addEventListener('pointerup',()=>{const d=C.cur;if(!d||d.stage!==1)return;
+    const[a,b]=[dXY(C,d.pts[0]),dXY(C,d.pts.at(-1))];if(d.k!=='pen'&&Math.hypot(a[0]-b[0],a[1]-b[1])<3){C.cur=null;dDraw(C);return}
+    if(d.k==='chan'){d.stage=2;d.pts[2]=d.pts[1];return}delete d.stage;dDone(C,d)});
+  tx.addEventListener('keydown',e=>{if(e.key==='Enter'){const v=tx.value.trim();tx.hidden=true;if(v)dDone(C,{k:'text',pts:[tx._q],txt:v.slice(0,200)});else dTool('cursor')}
+    else if(e.key==='Escape'){tx.hidden=true;dTool('cursor')}e.stopPropagation()});
+  tx.addEventListener('blur',()=>{if(!tx.hidden){tx.hidden=true;if(DR.tool==='text'&&!DR.sticky)dTool('cursor')}});
+  return C}
+function dInit(){M=dMake(LC,CS,$('p0'),()=>K.sym,()=>candleCache[ck()]);DR.act=M;M.el.classList.add('act');
+  addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;const C=DR.act;if(!C)return;
+    if(e.key==='Escape'&&(C.cur||DR.tool!=='cursor'))dTool('cursor');
+    else if(e.key==='Escape'&&C.sel!=null){C.sel=null;C.sig=''}
+    else if((e.key==='Delete'||e.key==='Backspace')&&C.sel!=null&&!$('ws').hidden){e.preventDefault();dDel(C)}
+    else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!$('ws').hidden){e.preventDefault();dUndo(C)}});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-tool],[data-act]');if(!b)return;const a=b.dataset.act;
+    if(!a)return dTool(b.dataset.tool,e.shiftKey);
+    if(a==='undo')dUndo();else if(a==='clear')dClear(DR.act);
+    else{DR[a]=!DR[a];b.setAttribute('aria-pressed',DR[a]);if(DR[a]&&a!=='mag')dAll().forEach(C=>{C.sel=null;C.drag=null});dDirty()}});
+  document.addEventListener('dblclick',e=>{const b=e.target.closest('[data-tool]');if(b)dTool(b.dataset.tool,true)});
+  dLoad(M);requestAnimationFrame(dLoop)}
+</script>
+</body>
+</html>

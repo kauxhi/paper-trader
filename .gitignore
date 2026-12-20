@@ -1,0 +1,7 @@
+.env
+*.env
+logs/
+cache/
+ledger.json
+engine/target/
+agent/.venv/
